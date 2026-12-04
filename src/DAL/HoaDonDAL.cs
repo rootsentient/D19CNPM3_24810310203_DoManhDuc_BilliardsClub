@@ -47,11 +47,11 @@ public class HoaDonDAL
         using var cn=DBConnection.Open();
         using var cmd=DBConnection.Cmd(cn,"""
             SELECT h.MaHD,h.MaBan,b.TenBan,h.BatDau,h.KetThuc,h.GiaGio,
-             CASE WHEN h.TrangThai=N'DANG_CHOI' THEN p.Minutes ELSE h.SoPhut END,
-             CASE WHEN h.TrangThai=N'DANG_CHOI' THEN CAST(ROUND(h.GiaGio*p.Minutes/60.0,0) AS DECIMAL(18,2)) ELSE h.TienGio END,
+             CASE WHEN h.TrangThai=N'DANG_CHOI' THEN CASE WHEN p.Seconds=0 THEN 1 ELSE CONVERT(INT,CEILING(p.Seconds/60.0)) END ELSE h.SoPhut END,
+             CASE WHEN h.TrangThai=N'DANG_CHOI' THEN CAST(ROUND(h.GiaGio*p.Seconds/3600.0,0) AS DECIMAL(18,2)) ELSE h.TienGio END,
              CASE WHEN h.TrangThai=N'DANG_CHOI' THEN COALESCE((SELECT SUM(c.ThanhTien) FROM dbo.ChiTietHoaDon c WHERE c.MaHD=h.MaHD),0) ELSE h.TienDichVu END,h.TrangThai
             FROM dbo.HoaDon h JOIN dbo.BanBida b ON h.MaBan=b.MaBan
-            CROSS APPLY (SELECT CASE WHEN DATEDIFF(SECOND,h.BatDau,SYSDATETIME())<=0 THEN 1 ELSE CONVERT(INT,CEILING(DATEDIFF(SECOND,h.BatDau,SYSDATETIME())/60.0)) END AS Minutes) p
+            CROSS APPLY (SELECT CASE WHEN DATEDIFF(SECOND,h.BatDau,SYSDATETIME())<0 THEN 0 ELSE DATEDIFF(SECOND,h.BatDau,SYSDATETIME()) END AS Seconds) p
             WHERE h.MaHD=@id
             """,null,("@id",id));
         using var r=cmd.ExecuteReader(); if(!r.Read()) throw new InvalidOperationException("Không tìm thấy hóa đơn."); return ReadHD(r);
@@ -60,13 +60,14 @@ public class HoaDonDAL
     {
         LockOpen(cn,tx,id);
         using var cmd=DBConnection.Cmd(cn,"""
-            DECLARE @now DATETIME2(0)=SYSDATETIME();
             DECLARE @start DATETIME2(0)=(SELECT BatDau FROM dbo.HoaDon WHERE MaHD=@id);
-            IF @now<@start SET @now=@start;
-            DECLARE @minutes INT=CONVERT(INT,CEILING(DATEDIFF(SECOND,@start,@now)/60.0));
+            DECLARE @seconds INT=DATEDIFF(SECOND,@start,SYSDATETIME());
+            IF @seconds<0 SET @seconds=0;
+            DECLARE @now DATETIME2(0)=DATEADD(SECOND,@seconds,@start);
+            DECLARE @minutes INT=CONVERT(INT,CEILING(@seconds/60.0));
             IF @minutes<1 SET @minutes=1;
             UPDATE dbo.HoaDon SET KetThuc=@now,SoPhut=@minutes,
-              TienGio=ROUND(GiaGio*@minutes/60.0,0),
+              TienGio=ROUND(GiaGio*@seconds/3600.0,0),
               TienDichVu=COALESCE((SELECT SUM(ThanhTien) FROM dbo.ChiTietHoaDon WHERE MaHD=@id),0),
               TrangThai=N'DA_THANH_TOAN' WHERE MaHD=@id AND TrangThai=N'DANG_CHOI';
             """,tx,("@id",id));

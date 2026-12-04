@@ -97,5 +97,5 @@ Chụp trực tiếp trên ứng dụng, lưu đúng tên trong `docs/`. Các đ
 
 **Link video:** [Dán link Google Drive hoặc YouTube sau khi quay video].
 
-Kịch bản demo: mở sơ đồ → chọn bàn trống → mở bàn → thêm món → giảm/xóa món → thanh toán → kiểm tra kho và bàn trống → mở 2 tab thống kê → xuất CSV.
+
 

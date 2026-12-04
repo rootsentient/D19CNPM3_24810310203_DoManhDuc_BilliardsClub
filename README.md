@@ -3,7 +3,6 @@
 **Sinh viên:** Đỗ Mạnh Đức  
 **MSSV:** 24810310203  
 **Lớp:** D19CNPM3  
-**Đề tài:** Bài 6.8 — Lập trình .NET
 
 ## 1. Báo cáo tổng kết
 

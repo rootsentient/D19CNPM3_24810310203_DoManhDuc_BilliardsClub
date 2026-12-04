@@ -1,7 +1,10 @@
-[Bb]in/
-[Oo]bj/
+**/bin/
+**/obj/
 .vs/
 *.user
 *.suo
-*.sln.docstates
+*.userosscache
 connection.local.txt
+*.bak
+*.mdf
+*.ldf

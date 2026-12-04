@@ -136,8 +136,6 @@ Các trường hợp dưới đây là kế hoạch kiểm thử, chưa phải k
 
 ## 4. Ảnh chụp màn hình chức năng
 
-Chụp từ chương trình đang chạy, lưu đúng tên vào thư mục `docs/`. Các ảnh hiện chưa được tạo vì cần chạy WinForms thực tế; không dùng ảnh giả làm minh chứng. Sau khi bổ sung ảnh, bỏ dấu chú thích HTML quanh từng dòng Markdown dưới đây để hiển thị ảnh trên GitHub.
-
 | Tệp ảnh  | Nội dung |
 | --- | --- |
 | `docs/01_so_do_ban.png` | Sơ đồ bàn có bàn trống và đang đếm giờ |

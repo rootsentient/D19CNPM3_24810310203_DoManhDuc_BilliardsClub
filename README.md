@@ -1,157 +1,104 @@
-# BilliardsClub — Hệ thống quản lý câu lạc bộ bida
+# BILLIARDS CLUB — Hệ thống quản lý bàn bida & dịch vụ giải trí
 
 **Sinh viên:** Đỗ Mạnh Đức  
 **MSSV:** 24810310203  
-**Mã lớp:** D19CNPM3
+**Lớp:** D19CNPM3  
+**Đề tài:** Bài 6.8 — Lập trình .NET
 
 ## 1. Báo cáo tổng kết
 
-Phần mềm desktop hỗ trợ nhân viên câu lạc bộ theo dõi bàn bida, mở bàn, gọi dịch vụ, thanh toán và quản lý hàng tồn kho. Quản lý có thể thống kê doanh thu, hiệu suất bàn, dịch vụ bán chạy và các mặt hàng cần nhập thêm.
+Ứng dụng desktop hỗ trợ nhân viên mở bàn, chuyển bàn, gọi dịch vụ, tính tiền tự động, thanh toán, quản lý menu và tồn kho. Chủ câu lạc bộ theo dõi doanh thu, hiệu suất khai thác bàn, khung giờ đông khách và mặt hàng cần nhập.
 
-**Công nghệ:** C# WinForms (.NET 8), SQL Server, ADO.NET (`Microsoft.Data.SqlClient`), kiến trúc ba lớp GUI – BUS – DAL và DTO dùng để truyền dữ liệu.
+Công nghệ: C# WinForms (.NET 8), SQL Server, ADO.NET (`Microsoft.Data.SqlClient`), mô hình 3-Tier GUI – BUS – DAL, DTO truyền dữ liệu. Giao diện sử dụng FlowLayoutPanel, Timer, DataGridView, DataTable, SqlDataAdapter và biểu đồ GDI+ tích hợp WinForms.
 
-| Chức năng | Mô tả |
+| Chức năng | Triển khai |
 | --- | --- |
-| Sơ đồ bàn | Màu xanh: trống; màu vàng: đang chơi, có đồng hồ đếm thời gian thực. |
-| Mở bàn | Tạo hóa đơn đang chơi và lưu giá giờ tại thời điểm mở bàn. |
-| Gọi dịch vụ | Chọn món và số lượng, hiển thị chi tiết bằng DataGridView, tự giảm kho; hủy số lượng đã gọi sẽ hoàn kho. |
-| Thanh toán | Tính phút chơi, tiền giờ, tiền dịch vụ; chốt hóa đơn và giải phóng bàn trong SqlTransaction. |
-| Quản lý menu | Thêm, sửa, ngừng bán, nhập/điều chỉnh tồn kho, đặt ngưỡng cảnh báo. |
-| Báo cáo | Doanh thu theo ngày, cơ cấu tiền giờ/dịch vụ, hiệu suất bàn, món bán chạy và cảnh báo tồn kho. |
+| Sơ đồ bàn | Sinh Button động; xanh #28A745, đỏ #DC3545, xám #6C757D; Timer cập nhật mỗi giây |
+| Mở bàn | Tạo hóa đơn mới bằng giờ SQL Server và cập nhật trạng thái trong transaction |
+| Chuyển bàn | Chỉ sang bàn trống; giữ thời điểm bắt đầu và danh sách món |
+| Gọi dịch vụ | Thêm/cộng dồn, giảm, xóa; giữ đơn giá tại lần gọi đầu; kiểm tra lượng khả dụng |
+| Thanh toán | Block 15 phút hoặc tính theo thời gian thực; giảm giá tiền mặt; cập nhật hóa đơn, kho, bàn trong SqlTransaction |
+| Báo cáo | KPI, doanh thu ngày, biểu đồ cột/tròn, hiệu suất bàn, khung giờ, top 5, cảnh báo tồn <= 10 và CSV |
+| Quản lý menu | Thêm, sửa, xóa khi chưa có lịch sử; cập nhật tồn kho |
 
-### Kiến trúc và dữ liệu
+### Quy tắc nghiệp vụ và giả định
 
-```mermaid
-flowchart TD
-    GUI[GUI - WinForms] --> BUS[BUS - Nghiệp vụ và kiểm tra dữ liệu]
-    BUS --> DAL[DAL - ADO.NET và SqlTransaction]
-    DAL --> DB[(SQL Server - BilliardsDB)]
-    GUI -.-> DTO[DTO - Đối tượng dữ liệu]
-    BUS -.-> DTO
-    DAL -.-> DTO
-```
+- Chỉ bàn trống mới được mở; bàn bảo trì không mở được. Mỗi bàn tối đa một hóa đơn chưa thanh toán (unique filtered index).
+- Tồn vật lý chỉ giảm lúc thanh toán. Khi gọi món, kiểm tra tổng lượng đang giữ ở tất cả hóa đơn mở; giảm/xóa món sẽ giải phóng lượng giữ. Phụ kiện không giữ và không trừ kho.
+- Tiền giờ block = max(15, ceil(phút thực/15) × 15) × giá giờ / 60. Chế độ chính xác dùng số phút thực (bao gồm phần lẻ). Tiền giờ làm tròn 2 chữ số; giảm giá từ 0 đến tổng trước giảm. Tổng trả = tiền giờ + dịch vụ – giảm giá.
+- Chuyển bàn giữ giờ bắt đầu; vì đề chỉ có 4 bảng và không lưu lịch sử chuyển bàn, cả phiên dùng giá bàn đích. Báo cáo hiệu suất cũng ghi nhận bàn cuối cùng.
+- Hộp thoại dùng giờ SQL Server lúc bấm Tính lại làm giờ kết thúc; xác nhận ghi đúng số tiền đã thấy. Nếu món, bàn hoặc giá đổi sau khi tính thì buộc tính lại.
+- Báo cáo doanh thu và top dịch vụ chỉ tính hóa đơn đã trả tiền, theo ngày kết thúc; ngày đến tính hết ngày. KPI tổng doanh thu sau giảm, cơ cấu tiền giờ/dịch vụ trước giảm. Lượt khách là số hóa đơn. Khung giờ tính theo giờ mở bàn, gồm cả hóa đơn đang mở; nhóm 00–08h bổ sung để không bỏ dữ liệu. Số giờ khai thác là thời gian thực, không phải block.
+- Ngưỡng tồn kho <= 10 áp dụng đồ ăn, đồ uống. CSV gợi ý nhập đủ 30 đơn vị (giả định bổ sung). Dữ liệu mẫu lịch sử là dữ liệu giả lập, không phải doanh thu thật.
 
-```mermaid
-erDiagram
-    BanBida ||--o{ HoaDon : su_dung
-    HoaDon ||--o{ ChiTietHoaDon : bao_gom
-    MenuDichVu ||--o{ ChiTietHoaDon : duoc_goi
-    BanBida {
-        int MaBan PK
-        string TenBan
-        decimal GiaGio
-    }
-    HoaDon {
-        int MaHD PK
-        int MaBan FK
-        datetime BatDau
-        datetime KetThuc
-        decimal GiaGio
-        int SoPhut
-        decimal TienGio
-        decimal TienDichVu
-        string TrangThai
-    }
-    MenuDichVu {
-        int MaDV PK
-        string TenDV
-        decimal DonGia
-        int TonKho
-        int NguongCanhBao
-        boolean DangBan
-    }
-    ChiTietHoaDon {
-        int MaCT PK
-        int MaHD FK
-        int MaDV FK
-        int SoLuong
-        decimal DonGia
-    }
-```
-
-### Quy tắc nghiệp vụ
-
-- Mỗi bàn chỉ có tối đa một hóa đơn đang chơi; SQL Server đảm bảo bằng chỉ mục unique có điều kiện.
-- Giá giờ và giá món được lưu tại thời điểm phát sinh để thay đổi giá menu không làm thay đổi tiền đã gọi.
-- Tính tiền theo phút, làm tròn lên phút tiếp theo, tối thiểu 1 phút; tiền giờ làm tròn đến đồng. Ví dụ: 65 phút × 60.000 đ/giờ = 65.000 đ; thêm hai chai nước suối 10.000 đ/chai thì tổng 85.000 đ.
-- Khi gọi dịch vụ, cập nhật tồn kho và chi tiết hóa đơn trong cùng transaction. Không cho phép tồn kho âm. Hủy số lượng món sẽ hoàn kho.
-- Thanh toán dùng thời gian SQL Server, cập nhật hóa đơn và trạng thái trong transaction; nếu lỗi, rollback. Trạng thái bàn được suy ra từ hóa đơn đang chơi nên không cần cập nhật một cột trạng thái bàn riêng.
-- Doanh thu chỉ tính hóa đơn đã thanh toán trong khoảng ngày đã chọn. Hiệu suất bàn = số phút thực tế của các phiên đã thanh toán trong khoảng lọc (cắt phần trước ngày bắt đầu) / tổng số phút 24 giờ/ngày × 100%. Đây là quy ước báo cáo, không phải tỷ lệ theo giờ mở cửa thực tế. Cảnh báo kho phản ánh số lượng hiện tại.
-
-## 2. Hướng dẫn cài đặt và chạy
-
-### Yêu cầu
-
-- Windows, Visual Studio 2022 (17.8 trở lên) với workload **.NET desktop development** và .NET 8 SDK.
-- SQL Server Express hoặc Developer và SQL Server Management Studio (SSMS).
-- Internet khi restore gói NuGet lần đầu.
-
-### Bước 1 — Tạo cơ sở dữ liệu
-
-1. Mở SSMS, kết nối SQL Server bằng Windows Authentication. Ghi nhớ chính xác **Server name**.
-2. Chọn File → Open → File, mở `Database/ScriptDB.sql`.
-3. Nhấn Execute (F5). Script tạo `BilliardsDB`, 4 bảng, ràng buộc, 8 bàn và 6 dịch vụ mẫu. Script không xóa dữ liệu khi chạy lại.
-4. Refresh mục Databases, kiểm tra BilliardsDB → Tables.
-
-### Bước 2 — Kết nối ứng dụng
-
-Mở `src/GUI/connection.txt`. Mặc định sử dụng SQL Server Express cục bộ:
+## 2. Cấu trúc mã nguồn
 
 ```text
-Server=.\SQLEXPRESS;Database=BilliardsDB;Integrated Security=True;TrustServerCertificate=True;Connect Timeout=5;
+Database/ScriptDB.sql
+src/BilliardsClub.sln
+src/DTO/             # Các DTO và phiếu tính tiền
+src/DAL/             # DBConnection, BanBidaDAL, HoaDonDAL, MenuDichVuDAL, ThongKeDAL
+src/BUS/             # Validate và gọi DAL
+src/GUI/             # frmMain, frmThanhToan, frmStatistics, frmQuanLyMenu, ChartPanel
+src/GUI/connection.txt
+docs/                # 5 ảnh thực tế cần chụp sau khi chạy
+.gitignore
+README.md
 ```
 
-Nếu Server name trong SSMS là tên khác, thay phần `.\SQLEXPRESS` bằng đúng tên đó. Ví dụ instance mặc định có thể là `localhost` hoặc `.`. Giữ Windows Authentication để không lưu mật khẩu lên GitHub. Có thể dùng biến môi trường `BILLIARDS_CONNECTION` hoặc file `connection.local.txt` cạnh file exe để ghi đè cấu hình cục bộ. Không commit mật khẩu.
+Luồng: GUI → BUS → DAL → SQL Server. DAL nạp DataTable bằng SqlDataAdapter; GUI dùng DataGridView với các cột khai báo thủ công. Các thao tác ghi dùng transaction serializable và khóa ứng dụng SQL Server để tránh xung đột giữa các phiên. Thanh toán rollback toàn bộ nếu bất kỳ cập nhật nào thất bại.
 
-### Bước 3 — Khởi chạy
+## 3. Hướng dẫn chạy trên Windows
 
-1. Mở `src/BilliardsClub.sln` bằng Visual Studio.
-2. Chờ NuGet restore hoàn tất. Nếu cần chọn Build → Restore NuGet Packages từ menu chuột phải Solution.
-3. Chuột phải project GUI → Set as Startup Project.
-4. Build → Build Solution; nhấn F5 hoặc Ctrl+F5.
+1. Cài SQL Server (Express hoặc Developer), SQL Server Management Studio (SSMS) và .NET 8 SDK. Nếu dùng Visual Studio 2022, cài workload **.NET desktop development** và cập nhật bản hỗ trợ .NET 8.
+2. Mở SSMS, kết nối SQL Server bằng Windows Authentication. Nhớ tên ở ô Server name, ví dụ `localhost`, `.\SQLEXPRESS` hoặc `(localdb)\MSSQLLocalDB`.
+3. Mở `Database/ScriptDB.sql` trong SSMS rồi chọn **Execute** (F5), không chỉ chạy một đoạn. Script tạo `BilliardsDB`, 4 bảng, ràng buộc, index và dữ liệu mẫu; không xóa dữ liệu sẵn có. Nên dùng database mới nếu từng tạo bảng khác cấu trúc.
+4. Mở `src/GUI/connection.txt`, sửa `Server=` cho giống SSMS. Mặc định:
 
-Có thể chạy bằng PowerShell tại thư mục gốc trên Windows:
+   ```text
+   Server=.\SQLEXPRESS;Database=BilliardsDB;Integrated Security=True;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5;
+   ```
 
-```powershell
-dotnet restore src/BilliardsClub.sln
-dotnet build src/BilliardsClub.sln
-dotnet run --project src/GUI/GUI.csproj
-```
+   Với SQL Authentication, có thể đặt biến môi trường `BILLIARDS_CONNECTION` hoặc dùng `src/GUI/connection.local.txt` (đã gitignore); không commit mật khẩu. `TrustServerCertificate=True` chỉ dành môi trường phát triển cục bộ.
+5. Mở `src/BilliardsClub.sln` bằng Visual Studio, chọn GUI làm Startup Project, nhấn Ctrl+F5. Hoặc mở terminal tại thư mục gốc và chạy:
 
-## 3. Kịch bản kiểm thử và quay demo
+   ```powershell
+   dotnet restore src/BilliardsClub.sln
+   dotnet build src/BilliardsClub.sln
+   dotnet run --project src/GUI/GUI.csproj
+   ```
 
-Các trường hợp dưới đây là kế hoạch kiểm thử, chưa phải kết quả đã chạy thực tế. Chạy trên Windows và SQL Server rồi đối chiếu.
+6. Nếu lỗi kết nối, kiểm tra dịch vụ SQL Server đang chạy, đúng tên instance, quyền truy cập BilliardsDB. Nếu thay connection trong thư mục source, chạy lại build để copy cấu hình.
 
-| STT | Thao tác | Kết quả mong đợi |
-| --- | --- | --- |
-| 1 | Chọn Bàn 01, nhấn Mở bàn | Bàn chuyển vàng, đồng hồ tăng mỗi giây. |
-| 2 | Gọi 2 nước suối | Chi tiết có 2 món, tiền dịch vụ 20.000 đ, kho giảm 2. |
-| 3 | Gọi món có số lượng vượt kho | Hiện thông báo, kho và chi tiết không thay đổi. |
-| 4 | Chọn dòng nước suối, hủy 1 | Số lượng giảm 1, kho tăng 1. |
-| 5 | Thanh toán | Tiền giờ cộng dịch vụ, hóa đơn chốt, bàn trở về xanh. |
-| 6 | Báo cáo / Thống kê | Hóa đơn vừa thanh toán xuất hiện ở ngày hiện tại. |
-| 7 | Tab dịch vụ bán chạy và tồn kho | Hiển thị món đã bán; khoai tây chiên mẫu có cảnh báo tồn kho 3 ≤ 5. |
-| 8 | Quản lý menu, chọn món, điều chỉnh kho | Kho thay đổi; từ chối nếu kết quả âm. |
-| 9 | Đóng rồi mở lại ứng dụng khi có bàn đang chơi | Khôi phục phiên từ SQL Server, tiếp tục đồng hồ. |
+## 4. Ảnh chụp màn hình bắt buộc
 
-## 4. Ảnh chụp màn hình chức năng
+Chụp trực tiếp trên ứng dụng, lưu đúng tên trong `docs/`. Các đường dẫn bên dưới chỉ hoạt động sau khi thêm ảnh thật.
 
-| Tệp ảnh  | Nội dung |
+| Ảnh | Nội dung cần chụp |
 | --- | --- |
-| `docs/01_so_do_ban.png` | Sơ đồ bàn có bàn trống và đang đếm giờ |
-| `docs/02_goi_dich_vu.png` | Gọi đồ uống và bảng chi tiết |
-| `docs/03_thanh_toan.png` | Cửa sổ xác nhận thanh toán |
-| `docs/04_bao_cao_doanh_thu.png` | Doanh thu, cơ cấu doanh thu, hiệu suất bàn |
-| `docs/05_canh_bao_ton_kho.png` | Dịch vụ bán chạy và cảnh báo kho |
+| `docs/01_so_do_ban.png` | Sơ đồ đủ bàn trống, đang chơi có đồng hồ, bảo trì |
+| `docs/02_goi_dich_vu.png` | Chọn bàn đang chơi, thêm ít nhất hai dịch vụ, thấy DataGridView và thành tiền |
+| `docs/03_thanh_toan.png` | Hộp thoại tính tiền, tiền giờ, dịch vụ, giảm giá, tổng tiền |
+| `docs/04_bao_cao_doanh_thu.png` | Tab doanh thu, KPI, biểu đồ cột/tròn và hiệu suất bàn |
+| `docs/05_canh_bao_ton_kho.png` | Tab dịch vụ, top 5, khung giờ và các dòng cảnh báo đỏ |
 
-<!-- ![Sơ đồ bàn](docs/01_so_do_ban.png) -->
-<!-- ![Gọi dịch vụ](docs/02_goi_dich_vu.png) -->
-<!-- ![Thanh toán](docs/03_thanh_toan.png) -->
-<!-- ![Báo cáo doanh thu](docs/04_bao_cao_doanh_thu.png) -->
-<!-- ![Cảnh báo tồn kho](docs/05_canh_bao_ton_kho.png) -->
+### 01 — Sơ đồ bàn
+![Sơ đồ bàn](docs/01_so_do_ban.png)
+### 02 — Gọi dịch vụ
+![Gọi dịch vụ](docs/02_goi_dich_vu.png)
+### 03 — Thanh toán
+![Thanh toán](docs/03_thanh_toan.png)
+### 04 — Báo cáo doanh thu
+![Doanh thu](docs/04_bao_cao_doanh_thu.png)
+### 05 — Cảnh báo tồn kho
+![Cảnh báo tồn kho](docs/05_canh_bao_ton_kho.png)
 
 ## 5. Video demo
 
-**Link video:** : https://drive.google.com/drive/folders/1L6Ft676U87z8zZMqKQTmdbd9GxZcs7Hl?hl=vi
+**Link video:** [Dán link Google Drive hoặc YouTube sau khi quay video].
 
+Kịch bản demo: mở sơ đồ → chọn bàn trống → mở bàn → thêm món → giảm/xóa món → thanh toán → kiểm tra kho và bàn trống → mở 2 tab thống kê → xuất CSV.
 
+## 6. Kiểm thử trước khi nộp
+
+Xem `KIEM_THU.md` để thực hiện các tình huống và đối chiếu kết quả. Chỉ đánh dấu đạt sau khi chạy thật trên Windows/SQL Server.

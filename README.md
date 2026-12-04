@@ -99,6 +99,3 @@ Chụp trực tiếp trên ứng dụng, lưu đúng tên trong `docs/`. Các đ
 
 Kịch bản demo: mở sơ đồ → chọn bàn trống → mở bàn → thêm món → giảm/xóa món → thanh toán → kiểm tra kho và bàn trống → mở 2 tab thống kê → xuất CSV.
 
-## 6. Kiểm thử trước khi nộp
-
-Xem `KIEM_THU.md` để thực hiện các tình huống và đối chiếu kết quả. Chỉ đánh dấu đạt sau khi chạy thật trên Windows/SQL Server.

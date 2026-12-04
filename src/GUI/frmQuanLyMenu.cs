@@ -1,0 +1,13 @@
+using BUS;
+using DTO;
+namespace GUI;
+public class frmQuanLyMenu:Form
+{
+    private readonly MenuDichVuBUS bus=new();private readonly DataGridView grid=UI.Grid(("MaDV","Mã",false),("TenDV","Tên dịch vụ",false),("LoaiDV","Nhóm",false),("DonGia","Đơn giá",true),("TonKho","Tồn kho",false));
+    private readonly TextBox name=new(){Width=270,MaxLength=100};private readonly ComboBox category=new(){Width=135,DropDownStyle=ComboBoxStyle.DropDownList};private readonly NumericUpDown price=UI.Number(1000000000,2),stock=UI.Number(100000000);private int id;private readonly Label mode=UI.Label("Thêm dịch vụ mới",12,true);
+    public frmQuanLyMenu(){UI.Form(this,"Quản lý menu & tồn kho",970,650);MinimumSize=new Size(850,550);var l=UI.Table(1,5);l.RowStyles.Add(new RowStyle(SizeType.Absolute,44));l.RowStyles.Add(new RowStyle(SizeType.Absolute,85));l.RowStyles.Add(new RowStyle(SizeType.Absolute,46));l.RowStyles.Add(new RowStyle(SizeType.Absolute,32));l.RowStyles.Add(new RowStyle(SizeType.Percent,100));Controls.Add(l);l.Controls.Add(UI.Label("DANH MỤC DỊCH VỤ & KHO HÀNG",17,true),0,0);category.Items.AddRange(new object[]{"Đồ uống","Đồ ăn","Phụ kiện"});category.SelectedIndex=0;var edit=UI.Flow();edit.Controls.Add(UI.Label("Tên"));edit.Controls.Add(name);edit.Controls.Add(UI.Label("Nhóm"));edit.Controls.Add(category);edit.Controls.Add(UI.Label("Giá (đ)"));edit.Controls.Add(price);edit.Controls.Add(UI.Label("Tồn"));edit.Controls.Add(stock);l.Controls.Add(edit,0,1);var buttons=UI.Flow();buttons.Controls.Add(UI.Button("Thêm mới",Clear));buttons.Controls.Add(UI.Button("Lưu",Save,UI.Green));buttons.Controls.Add(UI.Button("Xóa",Delete,UI.Red));buttons.Controls.Add(UI.Button("Làm mới",LoadData));l.Controls.Add(buttons,0,2);l.Controls.Add(mode,0,3);l.Controls.Add(grid,0,4);grid.Columns["TenDV"].FillWeight=190;grid.CellClick+=(_,e)=>{if(e.RowIndex>=0&&grid.Rows[e.RowIndex].DataBoundItem is MenuDichVuDTO d){id=d.MaDV;name.Text=d.TenDV;category.SelectedItem=d.LoaiDV;price.Value=Math.Min(price.Maximum,d.DonGia);stock.Value=Math.Min(stock.Maximum,d.TonKho);mode.Text=$"Đang sửa dịch vụ #{id}";}};Shown+=(_,_)=>UI.Safe(LoadData);}
+    private void Clear(){id=0;name.Clear();category.SelectedIndex=0;price.Value=stock.Value=0;mode.Text="Thêm dịch vụ mới";grid.ClearSelection();name.Focus();}
+    private void LoadData(){grid.DataSource=bus.DanhSach();Clear();}
+    private void Save(){bus.Luu(id,name.Text,(string)category.SelectedItem!,price.Value,(int)stock.Value);LoadData();MessageBox.Show("Đã lưu dịch vụ.");}
+    private void Delete(){if(id==0)throw new InvalidOperationException("Chọn một dịch vụ để xóa.");if(UI.Ask("Xóa dịch vụ này?")){bus.Xoa(id);LoadData();}}
+}

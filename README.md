@@ -95,7 +95,7 @@ Chụp trực tiếp trên ứng dụng, lưu đúng tên trong `docs/`. Các đ
 
 ## 5. Video demo
 
-**Link video:** [Dán link Google Drive hoặc YouTube sau khi quay video].
+**Link video:** https://drive.google.com/drive/folders/1L6Ft676U87z8zZMqKQTmdbd9GxZcs7Hl?hl=vi
 
 
 

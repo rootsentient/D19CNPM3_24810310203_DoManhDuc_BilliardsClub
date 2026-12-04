@@ -138,7 +138,7 @@ Các trường hợp dưới đây là kế hoạch kiểm thử, chưa phải k
 
 Chụp từ chương trình đang chạy, lưu đúng tên vào thư mục `docs/`. Các ảnh hiện chưa được tạo vì cần chạy WinForms thực tế; không dùng ảnh giả làm minh chứng. Sau khi bổ sung ảnh, bỏ dấu chú thích HTML quanh từng dòng Markdown dưới đây để hiển thị ảnh trên GitHub.
 
-| Tệp ảnh cần bổ sung | Nội dung |
+| Tệp ảnh  | Nội dung |
 | --- | --- |
 | `docs/01_so_do_ban.png` | Sơ đồ bàn có bàn trống và đang đếm giờ |
 | `docs/02_goi_dich_vu.png` | Gọi đồ uống và bảng chi tiết |
@@ -154,7 +154,6 @@ Chụp từ chương trình đang chạy, lưu đúng tên vào thư mục `docs
 
 ## 5. Video demo
 
-**Link video:** Chưa bổ sung. Quay màn hình thực tế theo kịch bản ở mục 3, tải lên YouTube (Unlisted) hoặc Google Drive (cho phép người có link xem) rồi dán đường dẫn vào đây.
-
+**Link video:** 
 
 

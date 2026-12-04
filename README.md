@@ -152,6 +152,6 @@ Các trường hợp dưới đây là kế hoạch kiểm thử, chưa phải k
 
 ## 5. Video demo
 
-**Link video:** 
+**Link video:** : https://drive.google.com/drive/folders/1L6Ft676U87z8zZMqKQTmdbd9GxZcs7Hl?hl=vi
 
 
